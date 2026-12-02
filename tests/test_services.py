@@ -533,6 +533,12 @@ class TestServiceScopes:
         assert ServiceService._normalize_scopes([]) == ["linto"]
         assert ServiceService._normalize_scopes(None) == ["linto"]
 
+    def test_normalize_scopes_is_plain_staticmethod(self):
+        # classmethod over staticmethod breaks instance calls on Python 3.13 (#34)
+        from app.services.service_service import ServiceService
+        assert isinstance(ServiceService.__dict__["_normalize_scopes"], staticmethod)
+        assert ServiceService()._normalize_scopes([" Meet "]) == ["meet"]
+
     def test_list_endpoint_accepts_scope(self):
         import inspect
         from app.api.v1.services import list_services

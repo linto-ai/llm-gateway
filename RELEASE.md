@@ -1,3 +1,51 @@
+# 2.7.2
+
+_2026_12_02_
+
+Failover checks that the input fits the backup flavor, and fallback and
+failover links stay inside their service. Follow-up fixes on failover and
+the reduce step, frontend images on Node 26.
+
+Upgrade notes:
+
+- No migration. Existing flavor links are not checked or changed.
+- Creating or updating a flavor now returns 400 when its `fallback_flavor_id`
+  or `failover_flavor_id` is a flavor of another service, or when the failover
+  chain loops.
+
+## Failover (#31, #33)
+
+- Before switching, the input is checked against the failover flavor with the
+  same token count as dispatch (`app/services/context_check.py`). If it doesn't
+  fit, the flavor's fallback is used when it fits, otherwise the next flavor of
+  the failover chain. Each skipped flavor is logged with the reason and counts
+  toward `max_failover_depth`. If nothing fits, the job fails with the original
+  error.
+- Fallback and failover flavors must be in the same service, on every path
+  that sets them (flavor create and update, flavors nested in a service).
+- `PATCH` of a flavor refuses a failover chain that loops. A flavor with
+  failover off ends the chain, in the check, in the chain preview of
+  `validate-failover` and at runtime.
+
+## Follow-ups (#34)
+
+- Reading a job status during a failover no longer raises `KeyError` (the
+  failover progress has no turn counts), so the status is returned.
+- Reduce step: the reduce prompt is loaded from `prompt_reduce_content`,
+  linked or inline. A flavor with inline reduce content used to run every
+  iterative pass, then fail with `'NoneType' object has no attribute
+  'format'`. With no reduce prompt at all, the step is skipped with a warning.
+- Flavor wizard: API errors (same-service or cycle checks) are shown in a
+  toast instead of leaving the dialog open without a message.
+- `_normalize_scopes` is a plain `@staticmethod` (broke on Python 3.13; the
+  image runs 3.12).
+
+## Frontend (#35)
+
+- Docker images and CI build on Node 26 LTS.
+
+---
+
 # 2.7.1
 
 _2026_10_05_
